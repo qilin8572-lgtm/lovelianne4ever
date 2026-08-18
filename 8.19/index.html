@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>🎁 张嫣仪小姐的包裹</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: "PingFang SC", system-ui, sans-serif;
+            padding: 0;
+            margin: 0;
+        }
+        #app {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            aspect-ratio: 9 / 16;
+            background: #ffffff;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.08);
+        }
+        .layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            background: #ffffff;
+        }
+        .layer.active {
+            display: flex;
+        }
+        .layer video,
+        .layer img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            background: #ffffff;
+        }
+
+        /* ---------- 提示文本 ---------- */
+        .hint {
+            position: absolute;
+            bottom: -48px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+            color: #e07090;
+            letter-spacing: 1.5px;
+            padding: 8px 0;
+            background: transparent;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            text-shadow: 0 2px 12px rgba(255, 255, 255, 0.8);
+        }
+        .hint.show {
+            bottom: 16px;
+            pointer-events: auto;
+        }
+        .hint.tap-head {
+            color: #d47b9e;
+            font-weight: 600;
+        }
+
+        /* ---------- 弹窗 ---------- */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            padding: 32px;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: #fffaf7;
+            border-radius: 28px;
+            padding: 32px 24px 24px;
+            max-width: 340px;
+            width: 100%;
+            box-shadow: 0 24px 64px rgba(120, 60, 80, 0.25);
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(255, 210, 225, 0.3);
+        }
+        .modal-box p {
+            font-size: 18px;
+            line-height: 1.7;
+            color: #4d2e3a;
+            text-align: center;
+            font-weight: 500;
+            margin-bottom: 24px;
+        }
+        .modal-box .btn-primary {
+            display: block;
+            width: 100%;
+            padding: 14px 0;
+            border: none;
+            border-radius: 60px;
+            background: linear-gradient(135deg, #f5a0b5, #ec6a8a);
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 24px rgba(236, 106, 138, 0.35);
+            letter-spacing: 2px;
+        }
+        .modal-box .btn-primary:active {
+            transform: scale(0.94);
+        }
+
+        /* ---------- 视频遮罩 ---------- */
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.25);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            cursor: pointer;
+            color: #fff;
+            font-size: 20px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+        }
+        .video-overlay.hidden {
+            display: none;
+        }
+        .video-overlay span {
+            background: rgba(0, 0, 0, 0.45);
+            padding: 12px 28px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* ---------- 信纸弹窗（点击显示完整内容） ---------- */
+        .letter-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 60;
+            padding: 28px;
+        }
+        .letter-overlay.active {
+            display: flex;
+        }
+        .letter-box {
+            background: #fffaf7;
+            border-radius: 28px;
+            padding: 36px 28px 32px;
+            max-width: 380px;
+            width: 100%;
+            box-shadow: 0 32px 80px rgba(80, 30, 50, 0.35);
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(255, 210, 225, 0.2);
+            text-align: center;
+        }
+        .letter-box .heart-deco {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+        .letter-box h3 {
+            font-size: 20px;
+            color: #6a3f4e;
+            margin-bottom: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        .letter-box .letter-text {
+            font-size: 22px;
+            line-height: 1.8;
+            color: #4d2e3a;
+            font-weight: 500;
+            padding: 12px 0 18px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .letter-box .btn-close-letter {
+            display: inline-block;
+            padding: 12px 44px;
+            border: none;
+            border-radius: 60px;
+            background: linear-gradient(135deg, #f5a0b5, #ec6a8a);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 24px rgba(236, 106, 138, 0.3);
+            letter-spacing: 1px;
+        }
+        .letter-box .btn-close-letter:active {
+            transform: scale(0.94);
+        }
+
+        /* ---------- 动画 ---------- */
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.85) translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @media (max-width: 420px) {
+            .modal-box p {
+                font-size: 16px;
+            }
+            .hint {
+                font-size: 14px;
+                bottom: -42px;
+            }
+            .hint.show {
+                bottom: 12px;
+            }
+            .letter-box .letter-text {
+                font-size: 19px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+
+        <!-- ====== 步骤1：视频1 ====== -->
+        <div id="step-video1" class="layer active">
+            <video id="video1" src="video1.mp4" muted playsinline webkit-playsinline></video>
+            <div class="video-overlay" id="overlay1"><span>▶ 点击播放</span></div>
+        </div>
+
+        <!-- ====== 步骤2：图片1 ====== -->
+        <div id="step-img1" class="layer">
+            <img src="pic1.png" alt="图片1" />
+            <div class="hint show">✨ 点击任意处继续 ✨</div>
+        </div>
+
+        <!-- ====== 步骤3：视频2 ====== -->
+        <div id="step-video2" class="layer">
+            <video id="video2" src="video2.mp4" muted playsinline webkit-playsinline></video>
+            <div class="video-overlay" id="overlay2"><span>▶ 点击播放</span></div>
+        </div>
+
+        <!-- ====== 步骤4：弹窗 ====== -->
+        <div class="modal-overlay" id="modal-package">
+            <div class="modal-box">
+                <p>📦 请问是张嫣仪小姐吗，<br />这里有您的包裹。</p>
+                <button class="btn-primary" id="btn-receive">📬 查收</button>
+            </div>
+        </div>
+
+        <!-- ====== 步骤5：图片2 ====== -->
+        <div id="step-img2" class="layer">
+            <img src="pic2.png" alt="图片2" />
+            <div class="hint show">✨ 点击任意处继续 ✨</div>
+        </div>
+
+        <!-- ====== 步骤6：图片3 ====== -->
+        <div id="step-img3" class="layer">
+            <img src="pic3.png" alt="图片3" />
+            <div class="hint show">✨ 点击任意处继续 ✨</div>
+        </div>
+
+        <!-- ====== 步骤7：图片4 ====== -->
+        <div id="step-img4" class="layer">
+            <img src="pic4.png" alt="图片4" />
+            <div class="hint show">💌 这里有一封信！点击任意处 ✨</div>
+        </div>
+
+        <!-- ====== 步骤8：图片5 + 点击弹出情书 ====== -->
+        <div id="step-img5" class="layer">
+            <img src="pic5.png" alt="图片5" />
+            <!-- 提示点击显示信 -->
+            <div class="hint show" id="hint-open-letter">📩 点击画面打开信封 ✨</div>
+        </div>
+
+        <!-- ====== 情书弹窗 ====== -->
+        <div class="letter-overlay" id="letterOverlay">
+            <div class="letter-box">
+                <div class="heart-deco">💕</div>
+                <h3>给你的信</h3>
+                <div class="letter-text">宝宝，我超级爱你</div>
+                <button class="btn-close-letter" id="btnCloseLetter">💖 收到</button>
+            </div>
+        </div>
+
+        <!-- ====== 步骤10：视频3 ====== -->
+        <div id="step-video3" class="layer">
+            <video id="video3" src="video3.mp4" muted playsinline webkit-playsinline></video>
+            <div class="video-overlay" id="overlay3"><span>▶ 点击播放</span></div>
+            <div class="hint show tap-head" id="hint-video3">🐻 请摸摸害羞的小熊的头吧 · 点击上半部分</div>
+        </div>
+
+        <!-- ====== 步骤11：视频4 ====== -->
+        <div id="step-video4" class="layer">
+            <video id="video4" src="video4.mp4" muted playsinline webkit-playsinline></video>
+            <div class="video-overlay" id="overlay4"><span>▶ 点击播放</span></div>
+        </div>
+
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ============================================================
+            //  1. 获取所有元素
+            // ============================================================
+            const stepVideo1 = document.getElementById('step-video1');
+            const stepImg1 = document.getElementById('step-img1');
+            const stepVideo2 = document.getElementById('step-video2');
+            const stepImg2 = document.getElementById('step-img2');
+            const stepImg3 = document.getElementById('step-img3');
+            const stepImg4 = document.getElementById('step-img4');
+            const stepImg5 = document.getElementById('step-img5');
+            const stepVideo3 = document.getElementById('step-video3');
+            const stepVideo4 = document.getElementById('step-video4');
+
+            const video1 = document.getElementById('video1');
+            const video2 = document.getElementById('video2');
+            const video3 = document.getElementById('video3');
+            const video4 = document.getElementById('video4');
+
+            const overlay1 = document.getElementById('overlay1');
+            const overlay2 = document.getElementById('overlay2');
+            const overlay3 = document.getElementById('overlay3');
+            const overlay4 = document.getElementById('overlay4');
+
+            const modal = document.getElementById('modal-package');
+            const btnReceive = document.getElementById('btn-receive');
+
+            const letterOverlay = document.getElementById('letterOverlay');
+            const btnCloseLetter = document.getElementById('btnCloseLetter');
+            const hintOpenLetter = document.getElementById('hint-open-letter');
+
+            // ============================================================
+            //  2. 工具函数
+            // ============================================================
+            function showLayer(layer) {
+                const layers = document.querySelectorAll('.layer');
+                layers.forEach(l => l.classList.remove('active'));
+                modal.classList.remove('active');
+                letterOverlay.classList.remove('active');
+                if (layer) layer.classList.add('active');
+                console.log('📍 切换到:', layer ? layer.id : 'null');
+            }
+
+            function setupVideo(videoEl, overlayEl, onEndCallback) {
+                overlayEl.onclick = function() {
+                    console.log('▶️ 播放:', videoEl.id);
+                    overlayEl.classList.add('hidden');
+                    videoEl.currentTime = 0;
+                    videoEl.play().catch(function(e) {
+                        console.warn('⚠️ 播放失败:', e.message);
+                        overlayEl.classList.remove('hidden');
+                    });
+                };
+                videoEl.onended = function() {
+                    console.log('⏹️ 结束:', videoEl.id);
+                    videoEl.onended = null;
+                    if (onEndCallback) onEndCallback();
+                };
+            }
+
+            // ============================================================
+            //  3. 初始化视频
+            // ============================================================
+            setupVideo(video1, overlay1, function() {
+                showLayer(stepImg1);
+            });
+
+            setupVideo(video2, overlay2, function() {
+                modal.classList.add('active');
+            });
+
+            setupVideo(video3, overlay3, function() {
+                showLayer(stepVideo3);
+                overlay3.classList.add('hidden');
+            });
+
+            setupVideo(video4, overlay4, function() {
+                console.log('🎉 全部完成！');
+            });
+
+            // ============================================================
+            //  4. 流程控制
+            // ============================================================
+
+            // 初始：显示视频1
+            showLayer(stepVideo1);
+            overlay1.classList.remove('hidden');
+
+            // 图片1 → 视频2
+            stepImg1.addEventListener('click', function() {
+                showLayer(stepVideo2);
+                overlay2.classList.remove('hidden');
+            });
+
+            // 弹窗查收 → 图片2
+            btnReceive.addEventListener('click', function() {
+                modal.classList.remove('active');
+                showLayer(stepImg2);
+            });
+
+            // 图片2 → 图片3
+            stepImg2.addEventListener('click', function() {
+                showLayer(stepImg3);
+            });
+
+            // 图片3 → 图片4
+            stepImg3.addEventListener('click', function() {
+                showLayer(stepImg4);
+            });
+
+            // ============================================================
+            //  5. 图片4 → 图片5（点击后显示情书入口）
+            // ============================================================
+            stepImg4.addEventListener('click', function() {
+                showLayer(stepImg5);
+                // 重置提示
+                hintOpenLetter.textContent = '📩 点击画面打开信封 ✨';
+            });
+
+            // ============================================================
+            //  6. 图片5 点击 → 弹出情书
+            // ============================================================
+            stepImg5.addEventListener('click', function() {
+                console.log('💌 打开情书');
+                letterOverlay.classList.add('active');
+            });
+
+            // 关闭情书 → 进入视频3
+            btnCloseLetter.addEventListener('click', function() {
+                letterOverlay.classList.remove('active');
+                showLayer(stepVideo3);
+                overlay3.classList.remove('hidden');
+            });
+
+            // 也可以点击情书背景关闭（点击弹窗本身关闭）
+            letterOverlay.addEventListener('click', function(e) {
+                if (e.target === letterOverlay) {
+                    letterOverlay.classList.remove('active');
+                    showLayer(stepVideo3);
+                    overlay3.classList.remove('hidden');
+                }
+            });
+
+            // ============================================================
+            //  7. 视频3 → 点击上半部分 → 视频4
+            // ============================================================
+            stepVideo3.addEventListener('click', function(e) {
+                const rect = stepVideo3.getBoundingClientRect();
+                const clickY = e.clientY - rect.top;
+                const halfHeight = rect.height / 2;
+
+                // 如果遮罩显示，先播放视频
+                if (!overlay3.classList.contains('hidden')) {
+                    overlay3.click();
+                    return;
+                }
+
+                if (clickY <= halfHeight) {
+                    console.log('✅ 点击头部 → 视频4');
+                    showLayer(stepVideo4);
+                    overlay4.classList.remove('hidden');
+                } else {
+                    const hint = document.getElementById('hint-video3');
+                    hint.textContent = '🐻 要点小熊的头哦～上半部分 ✨';
+                    setTimeout(function() {
+                        hint.textContent = '🐻 请摸摸害羞的小熊的头吧 · 点击上半部分';
+                    }, 1500);
+                }
+            });
+
+            // ============================================================
+            //  8. 禁止滚动
+            // ============================================================
+            document.body.style.overflow = 'hidden';
+            document.getElementById('app').addEventListener('touchmove', function(e) {
+                e.preventDefault();
+            }, { passive: false });
+
+            console.log('🎁 加载完成！流程：视频1→图1→视频2→弹窗→图2→图3→图4→图5→情书→视频3→视频4');
+
+        })();
+    </script>
+
+</body>
+</html>
